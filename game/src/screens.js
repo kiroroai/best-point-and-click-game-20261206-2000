@@ -2,7 +2,7 @@
 // the inventory strip, always visible, with Mira's current line. The strip
 // holds the inventory: two objects in the cover shot, each a real object the
 // player can select and use. Title and ending screens are painted here too,
-// over the live scene, so the game never leaves its one room.
+// over the live scene, in either of the game's two scenes.
 
 import { PALETTE, LAYOUT, VIEW } from './config.js';
 import { currentLine, inventoryItems } from './world.js';
@@ -122,7 +122,7 @@ export function drawEnding(ctx, world) {
   ctx.fillText('The ships can see us again.', VIEW.width / 2, 240);
   ctx.font = '22px Georgia, serif';
   ctx.fillStyle = PALETTE.amberBright;
-  ctx.fillText(`${world.shipsSafe} ships safe tonight, and the cat is purring on the warm stove.`, VIEW.width / 2, 292);
+  ctx.fillText(`${world.shipsSafe} ships safe tonight, and the cat is purring on the jetty post.`, VIEW.width / 2, 292);
   ctx.font = '18px Georgia, serif';
   ctx.fillStyle = PALETTE.cream;
   ctx.fillText('Press R to play again.', VIEW.width / 2, 340);

@@ -5,12 +5,15 @@
 
 import { LAYOUT, TUNING } from './config.js';
 
-export const HOTSPOT_IDS = ['telescope', 'chest', 'cat', 'lamp', 'key', 'mira'];
+export const HOTSPOT_IDS = ['telescope', 'chest', 'cat', 'lamp', 'key', 'mira', 'door', 'mirror', 'ship1', 'ship2', 'ship3'];
 
 export function createWorld() {
   return {
     phase: 'title',
     time: 0,
+    // Two scenes now: the cottage, and the jetty outside its door. The
+    // ending moves to the jetty, once all three ships are guided in.
+    scene: 'cottage',
     miraX: LAYOUT.miraHomeX,
     miraTargetX: LAYOUT.miraHomeX,
     miraFacing: -1,
@@ -28,6 +31,12 @@ export function createWorld() {
     lensInLamp: false,
     lampLit: false,
     shipsSafe: 0,
+    // The jetty puzzle is aiming, not fetching: hold the signal mirror,
+    // then click a ship to throw the beam at it. The ferry hides behind
+    // the rocks until the first two ships are guided.
+    mirrorHeld: false,
+    shipsGuided: [false, false, false],
+    ferrySeen: false,
     selected: null,
     hoverId: null,
     focusId: null,
@@ -52,8 +61,16 @@ export function inventoryItems(world) {
 
 // Mira remembers what the player did: her base line is a function of state,
 // not a fixed script. A transient line (set by say) overrides it briefly.
+// On the jetty she talks about the sea, not the room.
 export function baseLine(world) {
-  if (world.lampLit) return 'There. The ships can see us again.';
+  if (world.scene === 'jetty') {
+    if (world.shipsSafe === TUNING.shipsToSave) return 'All three safe. The beam did its work.';
+    if (world.ferrySeen && world.shipsSafe === 2) return 'The ferry waits behind the rocks. Aim the mirror at it.';
+    if (world.mirrorHeld) return 'The mirror holds the beam. Now, a ship.';
+    if (!world.lampLit) return 'The mirror is dark until the lamp burns.';
+    return 'The beam is up. Catch it with the mirror, then aim it at a ship.';
+  }
+  if (world.lampLit) return 'The beam is turning. Now the ships need the mirror, out on the jetty.';
   if (world.lensInLamp && world.oilInLamp) return 'Oil in, lens in. One strike and the lamp wakes.';
   if (world.chestOpen && world.hasLens) return 'The lens. It fits the lamp like it was made for it.';
   if (world.chestOpen) return 'The chest is open. Something glass glints inside.';
@@ -76,12 +93,39 @@ export function say(world, text) {
 
 // Hotspots the player can reach right now, with their rects and approach
 // points for Mira's walk. The key appears only after the telescope reveals it.
+// The jetty has its own set: the mirror, the ships, the cat on its post,
+// and the door back inside.
 export function visibleHotspots(world) {
+  if (world.scene === 'jetty') {
+    const list = [
+      { id: 'mirror', label: 'Signal mirror', rect: LAYOUT.mirror, approachX: 575 },
+      { id: 'ship1', label: 'First ship', rect: LAYOUT.ship1, approachX: 340 },
+      { id: 'ship2', label: 'Second ship', rect: LAYOUT.ship2, approachX: 660 },
+    ];
+    if (world.ferrySeen) {
+      list.push({ id: 'ship3', label: 'The ferry', rect: LAYOUT.ship3, approachX: 1010 });
+    }
+    // State continuity: the cat is where the player left it. Fed, it
+    // followed Mira out and sits on a jetty post; unfed, it still sleeps
+    // on the stove inside, so the jetty has no cat.
+    if (world.fedCat) {
+      list.push({ id: 'cat', label: 'Ginger cat', rect: LAYOUT.catPost, approachX: 1090 });
+    }
+    list.push({ id: 'door', label: 'Back inside the cottage', rect: LAYOUT.jettyDoor, approachX: 60 });
+    list.push({
+      id: 'mira',
+      label: 'Mira, the keeper',
+      rect: { x: world.miraX - 42, y: 330, w: 84, h: 270 },
+      approachX: world.miraX,
+    });
+    return list;
+  }
   const list = [
     { id: 'telescope', label: 'Brass telescope', rect: LAYOUT.telescope, approachX: 400 },
     { id: 'chest', label: world.chestOpen ? 'Open sea-chest' : 'Locked sea-chest', rect: LAYOUT.chest, approachX: 265 },
     { id: 'cat', label: 'Ginger cat', rect: LAYOUT.cat, approachX: 1120 },
     { id: 'lamp', label: 'Brass oil lamp', rect: LAYOUT.lamp, approachX: 880 },
+    { id: 'door', label: 'The door to the jetty', rect: LAYOUT.door, approachX: 60 },
   ];
   if (world.keySeen && !world.hasKey) {
     list.push({ id: 'key', label: 'Brass key', rect: LAYOUT.keyHook, approachX: 480 });
@@ -135,6 +179,46 @@ function runPendingAction(world) {
 }
 
 function lookAt(world, target) {
+  if (target === 'door') {
+    if (world.scene === 'jetty') {
+      world.scene = 'cottage';
+      world.miraX = 120;
+      world.miraTargetX = 120;
+      world.miraFacing = 1;
+      world.mirrorHeld = false;
+      world.hoverId = null;
+      world.focusId = null;
+      say(world, 'Warmth, wood, and the smell of oil. The jetty waits outside.');
+    } else {
+      world.scene = 'jetty';
+      world.miraX = LAYOUT.miraJettyHomeX;
+      world.miraTargetX = LAYOUT.miraJettyHomeX;
+      world.miraFacing = 1;
+      world.hoverId = null;
+      world.focusId = null;
+      say(world, 'Salt air, cold boards, and the lighthouse behind me. The ships are out there.');
+    }
+    return;
+  }
+  if (target === 'mirror') {
+    if (world.mirrorHeld) {
+      world.mirrorHeld = false;
+      say(world, 'I let the mirror rest.');
+      return;
+    }
+    if (!world.lampLit) {
+      say(world, 'The mirror is dark. The lamp must burn first.');
+      return;
+    }
+    world.mirrorHeld = true;
+    world.lastEvent = 'click';
+    say(world, 'The mirror catches the beam. Aim it at a ship.');
+    return;
+  }
+  if (target === 'ship1' || target === 'ship2' || target === 'ship3') {
+    aimShip(world, Number(target.slice(4)) - 1);
+    return;
+  }
   if (target === 'telescope') {
     if (!world.keySeen) {
       world.keySeen = true;
@@ -159,6 +243,10 @@ function lookAt(world, target) {
     return;
   }
   if (target === 'cat') {
+    if (world.scene === 'jetty') {
+      say(world, 'He followed me out and claimed the post, pleased with himself.');
+      return;
+    }
     if (world.fedCat) {
       say(world, 'He is purring on the rug now, pleased with himself.');
     } else {
@@ -168,7 +256,7 @@ function lookAt(world, target) {
   }
   if (target === 'lamp') {
     if (world.lampLit) {
-      say(world, 'The beam is turning. The ships can see us again.');
+      say(world, 'The beam is turning. Now the ships need the mirror, out on the jetty.');
       return;
     }
     if (world.oilInLamp && world.lensInLamp) {
@@ -267,10 +355,42 @@ export function useItemOn(world, item, target) {
 
 function lightLamp(world) {
   world.lampLit = true;
-  world.shipsSafe = TUNING.shipsToSave;
-  world.phase = 'end';
   world.lastEvent = 'strike';
-  say(world, 'There. The ships can see us again.');
+  say(world, 'There. The beam is turning. Now the ships need the mirror, out on the jetty.');
+}
+
+// Aiming the mirror at a ship: the beam catches it, its lantern turns
+// green, and it sails in. The third ship, the ferry, hides behind the rocks
+// until the first two are guided, so the player is redirected, not just
+// handed a third click. Guiding all three ends the game, on the jetty.
+function aimShip(world, index) {
+  if (world.shipsGuided[index]) {
+    say(world, 'Safe now, sailing in. The mirror has done its work there.');
+    return;
+  }
+  if (!world.lampLit) {
+    say(world, 'The ship waits in the dark. The mirror can call it in, once the lamp burns.');
+    return;
+  }
+  if (!world.mirrorHeld) {
+    say(world, 'The ship is too far to hail by voice. The mirror could call it in.');
+    return;
+  }
+  world.shipsGuided[index] = true;
+  world.shipsSafe = world.shipsGuided.filter(Boolean).length;
+  world.lastEvent = 'click';
+  if (world.shipsSafe === TUNING.shipsToSave) {
+    world.mirrorHeld = false;
+    world.phase = 'end';
+    say(world, 'All three safe. The beam did its work.');
+    return;
+  }
+  if (world.shipsSafe === 2 && !world.ferrySeen) {
+    world.ferrySeen = true;
+    say(world, 'There. A ferry, hiding behind the rocks. It waited for the others.');
+    return;
+  }
+  say(world, 'The beam finds the ship. Its lantern turns green, and it sails in.');
 }
 
 export function restart(world) {

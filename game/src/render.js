@@ -20,7 +20,12 @@ function rr(ctx, x, y, w, h, r) {
 
 export function drawScene(ctx, world, rngState) {
   const { time } = world;
+  if (world.scene === 'jetty') {
+    drawJetty(ctx, world, rngState);
+    return;
+  }
   drawWall(ctx);
+  drawDoor(ctx);
   drawWindow(ctx, world, rngState);
   drawFloor(ctx);
   drawRug(ctx);
@@ -32,6 +37,24 @@ export function drawScene(ctx, world, rngState) {
   drawMira(ctx, world, time);
   drawHotspotHints(ctx, world);
   if (world.lampLit) drawLampLight(ctx, world, time);
+}
+
+// The cottage door on the left wall: plain painted wood with a brass knob,
+// so it reads as a way out, not a decoration.
+function drawDoor(ctx) {
+  const d = LAYOUT.door;
+  ctx.fillStyle = PALETTE.woodDark;
+  ctx.fillRect(d.x, d.y, d.w, d.h);
+  ctx.fillStyle = PALETTE.wood;
+  ctx.fillRect(d.x + 6, d.y + 6, d.w - 12, d.h - 12);
+  ctx.fillStyle = PALETTE.woodDark;
+  for (let y = d.y + 60; y < d.y + d.h - 20; y += 60) {
+    ctx.fillRect(d.x + 6, y, d.w - 12, 3);
+  }
+  ctx.fillStyle = PALETTE.brass;
+  ctx.beginPath();
+  ctx.arc(d.x + d.w - 16, d.y + 150, 6, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function drawWall(ctx) {
@@ -568,6 +591,279 @@ function drawLampLight(ctx, world, time) {
   glow.addColorStop(1, 'rgba(247,198,92,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, 1280, LAYOUT.sceneBottom);
+}
+
+// --- The jetty: the second scene. Cold teal dusk against the cottage's
+// warm amber, so one frame says this is a different place. The lighthouse
+// stands on its rock, the sea runs to the horizon, three ships wait out
+// there, and the old signal mirror stands mid-jetty. ---
+
+function drawJetty(ctx, world, rngState) {
+  const { time } = world;
+  // Cold dusk sky, fixed stars so the shot is repeatable.
+  ctx.fillStyle = PALETTE.jettySky;
+  ctx.fillRect(0, 0, 1280, 330);
+  ctx.fillStyle = '#f3e6c8';
+  const stars = [[90, 60], [210, 110], [330, 50], [470, 90], [590, 40], [700, 120], [820, 60], [940, 100], [1060, 50], [1180, 110], [150, 160], [760, 170]];
+  for (const [sx, sy] of stars) ctx.fillRect(sx, sy, 2, 2);
+  // The sea, darker than the sky at the horizon line.
+  ctx.fillStyle = PALETTE.jettySea;
+  ctx.fillRect(0, 330, 1280, 270);
+  ctx.fillStyle = PALETTE.seaDark;
+  for (let i = 0; i < 6; i++) {
+    const y = 350 + i * 18;
+    ctx.fillRect((i % 2) * 60, y, 1280, 2);
+  }
+  drawGulls(ctx, rngState, { x: 0, y: 0, w: 1280, h: 300 });
+  drawJettyLighthouse(ctx, world);
+  if (world.lampLit) drawJettyBeam(ctx, world);
+  drawJettyRocksBack(ctx);
+  drawJettyShips(ctx, world);
+  drawJettyRocksFront(ctx);
+  drawJettyPlanks(ctx);
+  drawMirror(ctx, world);
+  drawJettyCat(ctx, world, time);
+  drawJettyDoor(ctx);
+  drawMira(ctx, world, time);
+  drawHotspotHints(ctx, world);
+}
+
+function drawJettyLighthouse(ctx, world) {
+  const baseX = 180;
+  const baseY = 330;
+  ctx.fillStyle = PALETTE.rock;
+  ctx.beginPath();
+  ctx.moveTo(baseX - 70, baseY);
+  ctx.lineTo(baseX - 30, baseY - 30);
+  ctx.lineTo(baseX + 40, baseY - 30);
+  ctx.lineTo(baseX + 80, baseY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#22383f';
+  ctx.beginPath();
+  ctx.moveTo(baseX - 24, baseY - 30);
+  ctx.lineTo(baseX - 16, baseY - 190);
+  ctx.lineTo(baseX + 22, baseY - 190);
+  ctx.lineTo(baseX + 30, baseY - 30);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = world.lampLit ? PALETTE.amberBright : '#31474e';
+  ctx.fillRect(baseX - 18, baseY - 216, 42, 28);
+  ctx.fillStyle = '#22383f';
+  ctx.beginPath();
+  ctx.moveTo(baseX - 22, baseY - 216);
+  ctx.lineTo(baseX + 3, baseY - 236);
+  ctx.lineTo(baseX + 28, baseY - 216);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawJettyBeam(ctx, world) {
+  // The beam sweeps the sea from the lighthouse lamp room, as in the
+  // cottage window, so the two scenes agree about where the light is.
+  const originX = 183;
+  const originY = 118;
+  const sweep = Math.sin((world.time / TUNING.beamSweepSeconds) * Math.PI * 2) * 0.55;
+  ctx.save();
+  ctx.globalAlpha = 0.5;
+  ctx.fillStyle = PALETTE.amberBright;
+  ctx.beginPath();
+  ctx.moveTo(originX, originY);
+  const dir = 0.15 + sweep;
+  const spread = 0.14;
+  ctx.lineTo(originX + Math.cos(dir - spread) * 900, originY + Math.sin(dir - spread) * 900);
+  ctx.lineTo(originX + Math.cos(dir + spread) * 900, originY + Math.sin(dir + spread) * 900);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawJettyShips(ctx, world) {
+  // A guided ship sails in: closer, lower, larger, its lantern green.
+  // An unguided one waits on the horizon with an amber lantern.
+  const defs = [
+    { rect: LAYOUT.ship1, guided: world.shipsGuided[0] },
+    { rect: LAYOUT.ship2, guided: world.shipsGuided[1] },
+    { rect: LAYOUT.ship3, guided: world.shipsGuided[2], hidden: !world.ferrySeen },
+  ];
+  for (const def of defs) {
+    if (def.hidden) continue;
+    const s = def.guided ? 1.25 : 1;
+    const x = def.rect.x + (def.guided ? 40 : 0);
+    const y = def.rect.y + (def.guided ? 46 : 0);
+    ctx.fillStyle = '#0f2229';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 88 * s, y);
+    ctx.lineTo(x + 72 * s, y + 20 * s);
+    ctx.lineTo(x + 16 * s, y + 20 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(x + 40 * s, y - 36 * s, 6, 36 * s);
+    ctx.fillStyle = def.guided ? PALETTE.shipGreen : PALETTE.amber;
+    ctx.beginPath();
+    ctx.arc(x + 43 * s, y - 8, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawJettyRocksBack(ctx) {
+  // The rocks on the right. The back mass stands behind the ships.
+  ctx.fillStyle = PALETTE.rock;
+  ctx.beginPath();
+  ctx.moveTo(1080, 470);
+  ctx.lineTo(1120, 330);
+  ctx.lineTo(1180, 310);
+  ctx.lineTo(1240, 350);
+  ctx.lineTo(1280, 330);
+  ctx.lineTo(1280, 470);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawJettyRocksFront(ctx) {
+  // A foreground wedge covers the ferry's left half, so it reads as
+  // half-hidden behind the rocks even after it is revealed.
+  ctx.fillStyle = PALETTE.rock;
+  ctx.beginPath();
+  ctx.moveTo(950, 470);
+  ctx.lineTo(990, 360);
+  ctx.lineTo(1030, 330);
+  ctx.lineTo(1050, 470);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#243a42';
+  ctx.beginPath();
+  ctx.moveTo(1000, 470);
+  ctx.lineTo(1040, 380);
+  ctx.lineTo(1090, 470);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawJettyPlanks(ctx) {
+  ctx.fillStyle = PALETTE.plank;
+  ctx.fillRect(0, 470, 1280, 130);
+  ctx.fillStyle = PALETTE.plankDark;
+  for (let x = 0; x < 1280; x += 96) {
+    ctx.fillRect(x, 470, 3, 130);
+  }
+  for (let y = 500; y < 600; y += 32) {
+    ctx.fillRect(0, y, 1280, 2);
+  }
+  // Jetty posts along the edge, one of them the cat's.
+  ctx.fillStyle = PALETTE.woodDark;
+  for (const px of [200, 640, 1180]) {
+    ctx.fillRect(px - 8, 430, 16, 170);
+    ctx.fillRect(px - 12, 424, 24, 10);
+  }
+}
+
+function drawMirror(ctx, world) {
+  const m = LAYOUT.mirror;
+  const cx = m.x + m.w / 2;
+  // Tripod legs, brass like the telescope: the player's tools share one
+  // material language.
+  ctx.strokeStyle = PALETTE.brassDark;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(cx, m.y + 60);
+  ctx.lineTo(cx - 34, m.y + m.h);
+  ctx.moveTo(cx, m.y + 60);
+  ctx.lineTo(cx + 34, m.y + m.h);
+  ctx.moveTo(cx, m.y + 60);
+  ctx.lineTo(cx, m.y + m.h);
+  ctx.stroke();
+  // The brass disc, catching the beam when the lamp burns.
+  ctx.fillStyle = PALETTE.brass;
+  ctx.beginPath();
+  ctx.arc(cx, m.y + 34, 30, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = world.lampLit ? PALETTE.amberBright : '#7fb5a3';
+  ctx.beginPath();
+  ctx.arc(cx, m.y + 34, 22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff3c4';
+  ctx.beginPath();
+  ctx.arc(cx - 6, m.y + 26, 5, 0, Math.PI * 2);
+  ctx.fill();
+  // While Mira holds the mirror, a thin beam runs from it to the next ship
+  // still waiting, so the aiming state is visible, not guessed.
+  if (world.mirrorHeld) {
+    const next = world.shipsGuided.findIndex((g) => !g);
+    const targets = [LAYOUT.ship1, LAYOUT.ship2, LAYOUT.ship3];
+    const target = next >= 0 ? targets[next] : null;
+    if (target) {
+      ctx.save();
+      ctx.globalAlpha = 0.75;
+      ctx.strokeStyle = PALETTE.amberBright;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx, m.y + 34);
+      ctx.lineTo(target.x + target.w / 2, target.y + 10);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
+function drawJettyCat(ctx, world, time) {
+  // The cat sits on its post only if it followed Mira out: fed and awake.
+  // Unfed, it still sleeps on the stove inside, so the jetty has no cat.
+  if (!world.fedCat) return;
+  const postX = 1090;
+  const postTop = 424;
+  ctx.fillStyle = PALETTE.woodDark;
+  ctx.fillRect(postX - 8, postTop, 16, 176);
+  ctx.fillRect(postX - 12, postTop - 6, 24, 10);
+  // Sitting cat, small, on the post: the same ginger, the same purr.
+  const cx = postX;
+  const cy = postTop - 6;
+  const breathe = Math.sin(time * 1.6) * 1;
+  ctx.fillStyle = PALETTE.cat;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy - 14, 20 + breathe * 0.4, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx + 2, cy - 32, 12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx - 6, cy - 40);
+  ctx.lineTo(cx - 3, cy - 50);
+  ctx.lineTo(cx + 2, cy - 40);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx + 8, cy - 41);
+  ctx.lineTo(cx + 12, cy - 50);
+  ctx.lineTo(cx + 15, cy - 40);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = PALETTE.seaGlass;
+  ctx.beginPath();
+  ctx.arc(cx - 1, cy - 33, 2, 0, Math.PI * 2);
+  ctx.arc(cx + 7, cy - 33, 2, 0, Math.PI * 2);
+  ctx.fill();
+  // Tail curled at its side.
+  ctx.strokeStyle = PALETTE.catDark;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(cx + 20, cy - 6, 10, -Math.PI * 0.2, Math.PI * 0.9);
+  ctx.stroke();
+}
+
+function drawJettyDoor(ctx) {
+  // The warm doorway back inside: amber light spilling onto cold planks,
+  // so the way home is visible from across the jetty.
+  const d = LAYOUT.jettyDoor;
+  ctx.fillStyle = PALETTE.amber;
+  ctx.fillRect(d.x, d.y, d.w, d.h);
+  ctx.fillStyle = PALETTE.woodDark;
+  ctx.fillRect(d.x, d.y, 6, d.h);
+  ctx.fillRect(d.x + d.w - 6, d.y, 6, d.h);
+  ctx.fillRect(d.x, d.y, d.w, 6);
+  ctx.fillStyle = 'rgba(247,198,92,0.25)';
+  ctx.fillRect(d.x + d.w, d.y + 120, 90, 150);
 }
 
 // --- Inventory item icons, shared by the scene and the strip. ---

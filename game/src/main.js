@@ -1,5 +1,5 @@
 // main.js: boots the game, runs the loop, wires input to world, and stages
-// screenshots. One room, one loop: update the walk, draw the scene, draw
+// screenshots. Two scenes, one loop: update the walk, draw the scene, draw
 // the HUD. The ?shot= parameter stages a fixed scene for screenshots and
 // sets window.__shotReady once two frames have painted, which is the signal
 // the screenshot driver waits for.

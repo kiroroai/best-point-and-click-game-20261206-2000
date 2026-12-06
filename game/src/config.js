@@ -41,6 +41,14 @@ export const PALETTE = {
   stripBg: '#33241a',
   slotBg: '#4a3226',
   slotLine: '#6b4a2e',
+  // The jetty is cold teal dusk, not cottage amber, so the second scene
+  // reads as a different place in one frame.
+  jettySky: '#0f2a33',
+  jettySea: '#14383f',
+  rock: '#1c2f36',
+  plank: '#6b4a2e',
+  plankDark: '#4a2e1a',
+  shipGreen: '#8fce7a',
 };
 
 export const TUNING = {
@@ -66,5 +74,17 @@ export const LAYOUT = {
   telescope: { x: 320, y: 320, w: 150, h: 80 },
   keyHook: { x: 465, y: 295, w: 40, h: 50 },
   cat: { x: 1120, y: 340, w: 140, h: 110 },
+  // The cottage door, on the left wall, open from the start: the jetty must
+  // be reachable mid-game, not only after the ending.
+  door: { x: 8, y: 330, w: 64, h: 270 },
   miraHomeX: 600,
+  // The jetty: planks over cold water, the lighthouse on its rock, three
+  // ships on the horizon, the signal mirror mid-jetty.
+  jettyDoor: { x: 8, y: 330, w: 64, h: 270 },
+  mirror: { x: 520, y: 360, w: 110, h: 140 },
+  ship1: { x: 280, y: 320, w: 100, h: 60 },
+  ship2: { x: 600, y: 340, w: 100, h: 60 },
+  ship3: { x: 990, y: 330, w: 110, h: 60 },
+  catPost: { x: 1030, y: 380, w: 120, h: 90 },
+  miraJettyHomeX: 300,
 };

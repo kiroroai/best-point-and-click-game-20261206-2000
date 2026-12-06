@@ -4,9 +4,9 @@
 [![Bounty: make.fun](https://img.shields.io/badge/make.fun-bounty-teal)](https://make.fun/bounty/best-point-and-click-game-20261206-2000)
 [![Node: 22+](https://img.shields.io/badge/Node-22%2B-green)](https://nodejs.org)
 
-A tiny storybook point-and-click mystery in one painted room: the lighthouse
-keeper's cottage at dusk, the lamp about to go dark. Light the lamp before
-the ships reach the rocks.
+A tiny storybook point-and-click mystery in two painted scenes: the lighthouse
+keeper's cottage at dusk, and the jetty outside its door. The lamp is about
+to go dark. Light the lamp before the ships reach the rocks.
 
 ## The game
 
@@ -16,10 +16,14 @@ can sits. Feed the cat the dried fish from the table and it pads off,
 purring, freeing the oil can. Fill the lamp, then find the lens: the
 sea-chest is locked, and the key hangs behind the telescope, visible only
 after looking through it. Unlock the chest, take the spare lens, fit it,
-light the lamp. The lighthouse beam sweeps the sea.
+light the lamp. Then step out the cottage door to the jetty: catch the beam
+with the old signal mirror and aim it at the three ships in turn, so each
+one's lantern turns green and it sails in. The third ship, the ferry, hides
+behind the rocks until the first two are guided home.
 
 Mira remembers what the player did: her dialogue line changes with every
-step, and the cat stays where the player left it.
+step, and the cat stays where the player left it. Fed, it follows her out
+to the jetty and claims a post there.
 
 ## How to play
 

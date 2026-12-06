@@ -2,8 +2,9 @@
 // Each stage plays the real rules forward to a fixed state with the fixed
 // seed, so a screenshot can be retaken exactly. The stages are the game's
 // own states, not composites: start is the title over the live room, play
-// is busy mid-game with fish and oil in the satchel, puzzle is the open
-// chest with the lens, end is the lit lamp and the beam.
+// is busy mid-game with fish and oil in the satchel, puzzle is the jetty
+// with the mirror held and the ferry just revealed, end is the jetty with
+// all three ships guided in.
 
 import { LAYOUT } from './config.js';
 import { say } from './world.js';
@@ -35,22 +36,31 @@ export function applyShot(world, shot) {
     return;
   }
   if (shot === 'puzzle') {
-    // The chest stands open, the lens in hand, Mira's line changed by it.
+    // The second scene: on the jetty, the mirror held, two ships guided in
+    // with green lanterns, and the ferry just revealed behind the rocks.
+    world.scene = 'jetty';
     world.fedCat = true;
     world.catAwake = true;
     world.fish = 1;
     world.oilInLamp = true;
     world.keySeen = true;
     world.chestOpen = true;
-    world.hasLens = true;
-    world.selected = 'lens';
+    world.lampLit = true;
+    world.mirrorHeld = true;
+    world.shipsGuided = [true, true, false];
+    world.shipsSafe = 2;
+    world.ferrySeen = true;
     world.miraX = 700;
     world.miraTargetX = 700;
-    say(world, 'The lens. It fits the lamp like it was made for it.');
+    world.miraFacing = -1;
+    world.hoverId = 'mirror';
+    say(world, 'There. A ferry, hiding behind the rocks. It waited for the others.');
     return;
   }
   if (shot === 'end') {
-    // The lamp burns, the beam sweeps, three ships safe.
+    // The ending, moved to the jetty: the lamp burns, the mirror has guided
+    // all three ships in, the cat purrs on its post.
+    world.scene = 'jetty';
     world.fedCat = true;
     world.catAwake = true;
     world.fish = 1;
@@ -59,10 +69,13 @@ export function applyShot(world, shot) {
     world.chestOpen = true;
     world.lensInLamp = true;
     world.lampLit = true;
+    world.mirrorHeld = false;
+    world.shipsGuided = [true, true, true];
     world.shipsSafe = 3;
+    world.ferrySeen = true;
     world.phase = 'end';
-    world.miraX = 760;
-    world.miraTargetX = 760;
-    say(world, 'There. The ships can see us again.');
+    world.miraX = 700;
+    world.miraTargetX = 700;
+    say(world, 'All three safe. The beam did its work.');
   }
 }
