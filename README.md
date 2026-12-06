@@ -1,8 +1,8 @@
 # The Lantern Keeper's Cat
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)](LICENSE)
-[![Bounty: make.fun](https://img.shields.io/badge/make.fun-bounty-teal)](https://make.fun/bounty/best-point-and-click-game-20261206-2000)
-[![Node: 22+](https://img.shields.io/badge/Node-22%2B-green)](https://nodejs.org)
+[![make.fun · best-point-and-click-game-20261206-2000](https://make.fun/badge/best-point-and-click-game-20261206-2000.svg)](https://make.fun/bounty/best-point-and-click-game-20261206-2000?utm_source=github&utm_medium=readme&utm_campaign=best-point-and-click-game-20261206-2000)
+[![rank](https://make.fun/badge/best-point-and-click-game-20261206-2000/kiroroai/best-point-and-click-game-20261206-2000/rank.svg)](https://make.fun/bounty/best-point-and-click-game-20261206-2000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-point-and-click-game-20261206-2000)
+[![reward](https://make.fun/badge/best-point-and-click-game-20261206-2000/kiroroai/best-point-and-click-game-20261206-2000/reward.svg)](https://make.fun/bounty/best-point-and-click-game-20261206-2000?utm_source=github&utm_medium=readme&utm_campaign=best-point-and-click-game-20261206-2000)
 
 A tiny storybook point-and-click mystery in two painted scenes: the lighthouse
 keeper's cottage at dusk, and the jetty outside its door. The lamp is about
